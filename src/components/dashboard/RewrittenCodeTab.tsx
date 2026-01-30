@@ -59,9 +59,9 @@ const RewrittenCodeTab = () => {
 
         {/* Rewritten Code */}
         <div className="glass-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FileCode className="w-5 h-5 text-accent" />
+              <FileCode className="w-5 h-5 text-gray-400" />
               <h3 className="font-semibold text-foreground">Rewritten Code</h3>
             </div>
             <Button variant="outline" size="sm" onClick={copyCode} className="border-border">
@@ -78,7 +78,7 @@ const RewrittenCodeTab = () => {
               )}
             </Button>
           </div>
-          <div className="code-editor p-4 min-h-[300px] max-h-[400px] overflow-auto border-accent/30">
+          <div className="code-editor p-4 min-h-[300px] max-h-[400px] overflow-auto border-gray-600/30">
             <pre className="text-sm text-code-text whitespace-pre-wrap font-mono">
               {rewriteResult.rewrittenCode}
             </pre>
@@ -95,8 +95,8 @@ const RewrittenCodeTab = () => {
             return (
               <Card key={index} className="glass-card border-border/50">
                 <CardContent className="p-4 flex flex-col items-center text-center gap-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <IconComponent className="w-5 h-5 text-primary" />
+                  <div className="w-10 h-10 rounded-lg bg-gray-700/30 flex items-center justify-center border border-gray-700/50">
+                    <IconComponent className="w-5 h-5 text-gray-300" />
                   </div>
                   <span className="text-sm font-medium text-foreground">{improvement}</span>
                 </CardContent>

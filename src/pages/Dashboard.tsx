@@ -33,15 +33,15 @@ const Dashboard = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <div className="flex justify-center">
             <TabsList className="bg-secondary/50 border border-border">
-              <TabsTrigger value="review" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger value="review" className="gap-2 data-[state=active]:bg-gray-700 data-[state=active]:text-gray-100">
                 <Code className="w-4 h-4" />
                 Code Review
               </TabsTrigger>
-              <TabsTrigger value="rewritten" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger value="rewritten" className="gap-2 data-[state=active]:bg-gray-700 data-[state=active]:text-gray-100">
                 <FileCode className="w-4 h-4" />
                 Rewritten Code
               </TabsTrigger>
-              <TabsTrigger value="howItWorks" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger value="howItWorks" className="gap-2 data-[state=active]:bg-gray-700 data-[state=active]:text-gray-100">
                 <HelpCircle className="w-4 h-4" />
                 How It Works
               </TabsTrigger>

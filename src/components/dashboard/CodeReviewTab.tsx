@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Code, Search, Wand2, Copy, Check, Bug, Zap, Shield, Sparkles } from 'lucide-react';
+import { Code, Search, Wand2, Copy, Check, Bug, Zap, Shield, Sparkles, FileCode, AlertTriangle, Lightbulb, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -17,6 +18,7 @@ import { useCodeReview, ReviewResult } from '@/hooks/useCodeReview';
 import { useToast } from '@/hooks/use-toast';
 
 const LANGUAGES = [
+  { value: 'python', label: 'Python' },
   { value: 'javascript', label: 'JavaScript' },
   { value: 'typescript', label: 'TypeScript' },
   { value: 'html', label: 'HTML' },
@@ -30,22 +32,17 @@ const FOCUS_AREAS = [
   { id: 'bestPractices', label: 'Best Practices', icon: Sparkles },
 ];
 
-const SAMPLE_CODE = `function fetchData(url) {
-  var result = null;
-  
-  fetch(url)
-    .then(response => response.json())
-    .then(data => {
-      result = data;
-      document.getElementById('output').innerHTML = data.message;
-    });
-  
-  if (result == null) {
-    console.log("Loading...");
-  }
-  
-  return result;
-}`;
+const SAMPLE_CODE = `import sqlite3
+
+def get_user_by_username(username):
+    conn = sqlite3.connect('users.db')
+    cursor = conn.cursor()
+    # Vulnerable to SQL injection
+    query = f"SELECT * FROM users WHERE username = '{username}'"
+    cursor.execute(query)
+    result = cursor.fetchone()
+    conn.close()
+    return result`;
 
 interface CodeReviewTabProps {
   onRewriteReady: () => void;
@@ -53,7 +50,7 @@ interface CodeReviewTabProps {
 
 const CodeReviewTab = ({ onRewriteReady }: CodeReviewTabProps) => {
   const [code, setCode] = useState(SAMPLE_CODE);
-  const [language, setLanguage] = useState('javascript');
+  const [language, setLanguage] = useState('python');
   const [focusAreas, setFocusAreas] = useState(['bugs', 'performance', 'security', 'bestPractices']);
   const [copied, setCopied] = useState(false);
   const { isReviewing, isRewriting, reviewResult, reviewCode, rewriteCode } = useCodeReview();
@@ -100,13 +97,64 @@ const CodeReviewTab = ({ onRewriteReady }: CodeReviewTabProps) => {
     return reviewResult?.issues.filter((i) => i.severity === severity).length || 0;
   };
 
+  const getKeyIssues = () => {
+    if (!reviewResult) return [];
+    return reviewResult.issues.slice(0, 4).map((issue, index) => ({
+      id: index,
+      title: issue.title,
+      description: issue.description,
+      severity: issue.severity,
+      suggestion: issue.suggestion,
+    }));
+  };
+
+  const getDetailedExplanation = () => {
+    if (!reviewResult) return '';
+    
+    const criticalIssues = reviewResult.issues.filter(i => i.severity === 'critical');
+    const highIssues = reviewResult.issues.filter(i => i.severity === 'high');
+    
+    let explanation = `## Code Review Analysis\n\n`;
+    explanation += `Found **${reviewResult.issues.length} issue(s)** in your ${language} code.\n\n`;
+    
+    if (criticalIssues.length > 0) {
+      explanation += `### Critical Issues (${criticalIssues.length})\n\n`;
+      criticalIssues.forEach(issue => {
+        explanation += `- **${issue.title}**: ${issue.description}\n`;
+        if (issue.suggestion) {
+          explanation += `  - 💡 **Suggestion**: ${issue.suggestion}\n`;
+        }
+      });
+      explanation += `\n`;
+    }
+    
+    if (highIssues.length > 0) {
+      explanation += `### High Priority Issues (${highIssues.length})\n\n`;
+      highIssues.forEach(issue => {
+        explanation += `- **${issue.title}**: ${issue.description}\n`;
+        if (issue.suggestion) {
+          explanation += `  - 💡 **Suggestion**: ${issue.suggestion}\n`;
+        }
+      });
+      explanation += `\n`;
+    }
+    
+    explanation += `### Summary\n\n`;
+    explanation += `The code review identified several areas that need attention. `;
+    explanation += `Priority should be given to addressing critical and high-severity issues first, `;
+    explanation += `as they may impact security, functionality, or code reliability. `;
+    explanation += `Consider implementing the suggested fixes to improve code quality and maintainability.`;
+    
+    return explanation;
+  };
+
   return (
-    <div className="grid lg:grid-cols-2 gap-6">
-      {/* Left Panel - Code Input */}
+    <div className="space-y-6">
+      {/* Code Input Section */}
       <div className="glass-card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Code className="w-5 h-5 text-primary" />
+            <Code className="w-5 h-5 text-gray-300" />
             <h3 className="font-semibold text-foreground">Your Code</h3>
           </div>
           <Select value={language} onValueChange={setLanguage}>
@@ -127,7 +175,7 @@ const CodeReviewTab = ({ onRewriteReady }: CodeReviewTabProps) => {
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Paste your code here..."
-          className="code-editor min-h-[300px] resize-none text-code-text"
+          className="code-editor min-h-[200px] resize-none text-code-text"
         />
 
         {/* Focus Areas */}
@@ -143,7 +191,7 @@ const CodeReviewTab = ({ onRewriteReady }: CodeReviewTabProps) => {
                 <Checkbox
                   id={area.id}
                   checked={focusAreas.includes(area.id)}
-                  className="border-primary data-[state=checked]:bg-primary"
+                  className="border-gray-500 data-[state=checked]:bg-gray-600"
                 />
                 <Label htmlFor={area.id} className="flex items-center gap-1.5 cursor-pointer text-sm">
                   <area.icon className="w-3.5 h-3.5" />
@@ -193,111 +241,181 @@ const CodeReviewTab = ({ onRewriteReady }: CodeReviewTabProps) => {
         </div>
       </div>
 
-      {/* Right Panel - Review Results */}
-      <div className="glass-card p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-accent" />
-          <h3 className="font-semibold text-foreground">Review Results</h3>
-        </div>
+      {/* Review Results - Side by Side Layout */}
+      {reviewResult && (
+        <>
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Original Code */}
+            <div className="glass-card p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <Code className="w-5 h-5 text-muted-foreground" />
+                <h3 className="font-semibold text-foreground">Original Code</h3>
+              </div>
+              <div className="code-editor p-4 min-h-[300px] max-h-[400px] overflow-auto">
+                <pre className="text-sm text-code-text whitespace-pre-wrap font-mono">
+                  {code}
+                </pre>
+              </div>
+            </div>
 
-        {/* Severity Badges */}
-        <div className="flex flex-wrap gap-2">
-          <Badge className="bg-severity-critical/20 text-severity-critical border-severity-critical/30">
-            Critical: {getSeverityCount('critical')}
-          </Badge>
-          <Badge className="bg-severity-high/20 text-severity-high border-severity-high/30">
-            High: {getSeverityCount('high')}
-          </Badge>
-          <Badge className="bg-severity-medium/20 text-severity-medium border-severity-medium/30">
-            Medium: {getSeverityCount('medium')}
-          </Badge>
-          <Badge className="bg-severity-low/20 text-severity-low border-severity-low/30">
-            Low: {getSeverityCount('low')}
-          </Badge>
-        </div>
+            {/* Review Analysis */}
+            <div className="glass-card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileCode className="w-5 h-5 text-gray-400" />
+                  <h3 className="font-semibold text-foreground">Review Analysis</h3>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copyReview}
+                  className="border-border"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-4 h-4 mr-2" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy Review
+                    </>
+                  )}
+                </Button>
+              </div>
 
-        {/* Results Tabs */}
-        <Tabs defaultValue="review" className="flex-1">
-          <TabsList className="bg-secondary">
-            <TabsTrigger value="review">Review</TabsTrigger>
-            <TabsTrigger value="suggestions">Suggestions</TabsTrigger>
-          </TabsList>
+              {/* Severity Summary */}
+              <div className="flex flex-wrap gap-2">
+                <Badge className="bg-gray-800/50 text-gray-300 border-gray-600">
+                  Critical: {getSeverityCount('critical')}
+                </Badge>
+                <Badge className="bg-gray-700/50 text-gray-300 border-gray-600">
+                  High: {getSeverityCount('high')}
+                </Badge>
+                <Badge className="bg-gray-600/50 text-gray-300 border-gray-500">
+                  Medium: {getSeverityCount('medium')}
+                </Badge>
+                <Badge className="bg-gray-500/50 text-gray-200 border-gray-500">
+                  Low: {getSeverityCount('low')}
+                </Badge>
+              </div>
 
-          <TabsContent value="review" className="mt-4">
-            <div className="code-editor p-4 min-h-[280px] max-h-[400px] overflow-y-auto space-y-4">
-              {reviewResult ? (
-                reviewResult.issues.map((issue, index) => (
+              {/* Issues List */}
+              <div className="code-editor p-4 min-h-[200px] max-h-[300px] overflow-y-auto space-y-3">
+                {reviewResult.issues.slice(0, 3).map((issue, index) => (
                   <div key={index} className="border-b border-border/50 pb-3 last:border-0">
                     <div className="flex items-start gap-2">
                       <Badge
                         variant="outline"
                         className={`text-xs shrink-0 ${
                           issue.severity === 'critical'
-                            ? 'border-severity-critical text-severity-critical'
+                            ? 'border-gray-400 text-gray-300'
                             : issue.severity === 'high'
-                            ? 'border-severity-high text-severity-high'
+                            ? 'border-gray-500 text-gray-300'
                             : issue.severity === 'medium'
-                            ? 'border-severity-medium text-severity-medium'
-                            : 'border-severity-low text-severity-low'
+                            ? 'border-gray-600 text-gray-400'
+                            : 'border-gray-700 text-gray-400'
                         }`}
                       >
                         {issue.severity}
                       </Badge>
-                      <div>
-                        <p className="font-medium text-foreground">{issue.title}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{issue.description}</p>
-                        {issue.suggestion && (
-                          <p className="text-sm text-accent mt-2">💡 {issue.suggestion}</p>
-                        )}
+                      <div className="flex-1">
+                        <p className="font-medium text-foreground text-sm">{issue.title}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{issue.description}</p>
                       </div>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <p>Click "Review Code" to analyze your code</p>
-                </div>
-              )}
+                ))}
+                {reviewResult.issues.length > 3 && (
+                  <p className="text-xs text-muted-foreground text-center pt-2">
+                    +{reviewResult.issues.length - 3} more issue(s)
+                  </p>
+                )}
+              </div>
             </div>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="suggestions" className="mt-4">
-            <div className="code-editor p-4 min-h-[280px] max-h-[400px] overflow-y-auto space-y-3">
-              {reviewResult?.suggestions.map((suggestion, index) => (
-                <div key={index} className="flex items-start gap-2 text-sm">
-                  <span className="text-accent">→</span>
-                  <p className="text-foreground">{suggestion}</p>
-                </div>
-              )) || (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <p>Suggestions will appear after review</p>
-                </div>
-              )}
+          {/* Key Issues */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-gray-400" />
+              <h3 className="font-semibold text-foreground">Key Issues</h3>
             </div>
-          </TabsContent>
-        </Tabs>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {getKeyIssues().map((issue, index) => {
+                const icons = [Bug, Shield, Zap, Sparkles];
+                const IconComponent = icons[index] || AlertTriangle;
+                return (
+                  <Card key={issue.id} className="glass-card border-border/50">
+                    <CardContent className="p-4 space-y-2">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-gray-700/30 flex items-center justify-center border border-gray-700/50 shrink-0">
+                          <IconComponent className="w-5 h-5 text-gray-300" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge
+                              variant="outline"
+                              className={`text-xs ${
+                                issue.severity === 'critical'
+                                  ? 'border-gray-400 text-gray-300'
+                                  : issue.severity === 'high'
+                                  ? 'border-gray-500 text-gray-300'
+                                  : issue.severity === 'medium'
+                                  ? 'border-gray-600 text-gray-400'
+                                  : 'border-gray-700 text-gray-400'
+                              }`}
+                            >
+                              {issue.severity}
+                            </Badge>
+                            <span className="text-sm font-medium text-foreground">{issue.title}</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {issue.description}
+                          </p>
+                          {issue.suggestion && (
+                            <p className="text-xs text-gray-300 mt-2 flex items-start gap-1">
+                              <Lightbulb className="w-3 h-3 mt-0.5 shrink-0" />
+                              <span>{issue.suggestion}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
 
-        {/* Copy Button */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={copyReview}
-          disabled={!reviewResult}
-          className="w-full border-border"
-        >
-          {copied ? (
-            <>
-              <Check className="w-4 h-4 mr-2" />
-              Copied!
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4 mr-2" />
-              Copy Review
-            </>
-          )}
-        </Button>
-      </div>
+          {/* Detailed Explanation */}
+          <div className="glass-card p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-gray-400" />
+              <h3 className="font-semibold text-foreground">Detailed Explanation</h3>
+            </div>
+            <div className="prose prose-invert prose-sm max-w-none">
+              <div className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                {getDetailedExplanation()}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Empty State */}
+      {!reviewResult && (
+        <div className="glass-card p-12 text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-secondary flex items-center justify-center">
+            <Search className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-2">No Review Results Yet</h3>
+          <p className="text-muted-foreground">
+            Enter your code above and click "Review Code" to analyze it for issues.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

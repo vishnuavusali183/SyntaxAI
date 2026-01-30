@@ -7,21 +7,21 @@ const STEPS = [
     number: '01',
     title: 'Paste Your Code',
     description: 'Select your programming language (JavaScript, TypeScript, HTML, or CSS) and paste your code into the editor. The AI is ready to analyze any web development code.',
-    color: 'from-purple-500 to-blue-500',
+    color: 'from-gray-700 to-gray-800',
   },
   {
     icon: Search,
     number: '02',
     title: 'Get Instant Review',
     description: 'Our AI analyzes your code for bugs, performance issues, security vulnerabilities, and best practice violations. Get detailed feedback with severity levels and actionable suggestions.',
-    color: 'from-blue-500 to-cyan-500',
+    color: 'from-gray-600 to-gray-700',
   },
   {
     icon: Wand2,
     number: '03',
     title: 'Auto-Rewrite',
     description: 'Let the AI automatically fix and improve your code. Get production-ready code with all issues resolved, better type safety, and improved readability.',
-    color: 'from-cyan-500 to-green-500',
+    color: 'from-gray-500 to-gray-600',
   },
 ];
 
@@ -50,7 +50,7 @@ const HowItWorksTab = () => {
                 {/* Content */}
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-mono text-primary">{step.number}</span>
+                    <span className="text-xs font-mono text-gray-400">{step.number}</span>
                     <h3 className="text-lg font-semibold text-foreground">{step.title}</h3>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
@@ -75,19 +75,19 @@ const HowItWorksTab = () => {
         <h3 className="font-semibold text-foreground mb-4">Supported Features</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-severity-critical" />
+            <span className="w-2 h-2 rounded-full bg-gray-500" />
             <span className="text-muted-foreground">Bug Detection</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-severity-high" />
+            <span className="w-2 h-2 rounded-full bg-gray-600" />
             <span className="text-muted-foreground">Performance Analysis</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-severity-medium" />
+            <span className="w-2 h-2 rounded-full bg-gray-700" />
             <span className="text-muted-foreground">Security Scanning</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-severity-low" />
+            <span className="w-2 h-2 rounded-full bg-gray-800" />
             <span className="text-muted-foreground">Best Practices</span>
           </div>
         </div>
@@ -96,7 +96,7 @@ const HowItWorksTab = () => {
       {/* Powered By */}
       <div className="text-center pt-4">
         <p className="text-sm text-muted-foreground">
-          Powered by <span className="text-primary font-medium">Groq</span> + <span className="text-accent font-medium">Llama 3.3</span> for lightning-fast AI inference
+          Powered by <span className="text-gray-300 font-medium">Groq</span> + <span className="text-gray-400 font-medium">Llama 3.3</span> for lightning-fast AI inference
         </p>
       </div>
     </div>
